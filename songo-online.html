@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Songo Ekang — En Ligne</title>
+    <style>
+        /* ── RESET & BASE ─────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0e6d2;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            text-align: center;
+            background: #fff;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 900px;
+        }
+
+        h1 { color: #5c3a21; margin-bottom: 5px; }
+        #signature-projet { font-style: italic; color: #8b7355; margin-bottom: 25px; font-weight: bold; }
+
+        /* ── LOBBY ────────────────────────────────────── */
+        #lobby {
+            background: linear-gradient(145deg, #3a2618, #23160d);
+            padding: 40px 35px;
+            border-radius: 20px;
+            color: #fff;
+            border: 2px solid #b8860b;
+            max-width: 420px;
+            margin: 20px auto;
+        }
+        #lobby h2 { color: #ffd700; font-size: 24px; margin-bottom: 10px; }
+        #lobby p  { color: #dcdcdc; font-size: 15px; margin-bottom: 25px; line-height: 1.5; }
+
+        .lobby-buttons { display: flex; flex-direction: column; gap: 16px; }
+
+        .btn-lobby {
+            padding: 16px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        .btn-lobby:hover { transform: translateY(-3px); filter: brightness(1.15); box-shadow: 0 6px 12px rgba(0,0,0,0.4); }
+        .btn-creer    { background-color: #4A90E2; color: white; }
+        .btn-rejoindre { background-color: #2e8b57; color: white; }
+
+        #join-form { display: flex; gap: 10px; margin-top: 10px; }
+        #input-code {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: 2px solid #8b7355;
+            font-size: 18px;
+            letter-spacing: 4px;
+            text-align: center;
+            text-transform: uppercase;
+        }
+        #btn-confirmer-join {
+            padding: 12px 20px;
+            background: #2e8b57;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #erreur-lobby { color: #ff6b6b; font-size: 14px; margin-top: 10px; min-height: 20px; }
+
+        /* ── SALLE D'ATTENTE ──────────────────────────── */
+        #attente {
+            background: linear-gradient(145deg, #3a2618, #23160d);
+            padding: 35px;
+            border-radius: 20px;
+            color: #fff;
+            border: 2px solid #b8860b;
+            max-width: 420px;
+            margin: 20px auto;
+        }
+        #attente h2 { color: #ffd700; margin-bottom: 15px; }
+        .code-salle-display {
+            font-size: 48px;
+            font-weight: bold;
+            letter-spacing: 8px;
+            color: #ffd700;
+            background: rgba(0,0,0,0.3);
+            padding: 15px 25px;
+            border-radius: 12px;
+            margin: 15px 0;
+            font-family: monospace;
+        }
+        #attente p { color: #dcdcdc; font-size: 14px; }
+        .loader {
+            border: 4px solid rgba(255,255,255,0.2);
+            border-top: 4px solid #ffd700;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── JEU ──────────────────────────────────────── */
+        #jeu { display: none; }
+
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .player-score {
+            padding: 12px 20px;
+            border-radius: 12px;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            width: 160px;
+            text-align: center;
+            flex: 0 0 auto;
+        }
+        .player-score.moi { outline: 3px solid #ffd700; outline-offset: 3px; }
+        .card-nord { background-color: #cd5c5c; }
+        .card-sud  { background-color: #4682b4; }
+        .player-title { font-size: 13px; font-weight: 600; }
+        .score-value  { font-size: 32px; font-weight: bold; }
+
+        .status-center {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 0 15px;
+        }
+        #info-partie { font-size: 18px; color: #333; }
+        #message-alerte {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #d9534f;
+            font-weight: bold;
+            min-height: 20px;
+            transition: opacity 0.3s ease;
+        }
+        .alert-hidden { opacity: 0; }
+        .alert-visible { opacity: 1; }
+
+        /* ── PLATEAU ──────────────────────────────────── */
+        .game-layout {
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        .game-board-area { display: flex; flex-direction: column; }
+
+        .songo-board {
+            background: linear-gradient(135deg, #a0522d, #8b4513);
+            padding: 25px;
+            border-radius: 25px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.6), 0 12px 24px rgba(0,0,0,0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+        .row { display: flex; gap: 15px; justify-content: center; }
+
+        .pit {
+            width: 70px;
+            height: 70px;
+            background-color: #5c2e16;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            box-shadow: inset 0 8px 12px rgba(0,0,0,0.8), 0 2px 3px rgba(255,255,255,0.2);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .seed-count {
+            color: #fff;
+            font-size: 22px;
+            font-weight: bold;
+            text-shadow: 1px 2px 4px rgba(0,0,0,0.8);
+        }
+        .pit-label {
+            position: absolute;
+            top: -18px;
+            font-size: 11px;
+            color: #f0e6d2;
+            font-weight: bold;
+        }
+        .row-sud .pit-label { top: auto; bottom: -18px; }
+
+        .pit.jouable {
+            box-shadow: inset 0 8px 12px rgba(0,0,0,0.8), 0 0 12px #eedc82;
+            border: 2px solid #eedc82;
+        }
+        .pit.jouable:hover { transform: scale(1.05); background-color: #70381b; }
+        .pit.derniere-case {
+            border: 3px solid #f0ad4e !important;
+            background-color: rgba(240,173,78,0.15) !important;
+            box-shadow: 0 0 12px rgba(240,173,78,0.6);
+        }
+
+        /* ── JOURNAL ──────────────────────────────────── */
+        .log-container {
+            background: #2c1d11;
+            border: 2px solid #8B5A2B;
+            border-radius: 15px;
+            padding: 15px;
+            text-align: left;
+            color: #ddd;
+            box-shadow: inset 0 5px 10px rgba(0,0,0,0.5);
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+        }
+        .log-container h3 {
+            margin-bottom: 10px;
+            color: #f0ad4e;
+            font-size: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+        }
+        #historique-log {
+            list-style: none;
+            max-height: 220px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            flex-grow: 1;
+        }
+        #historique-log li { padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.05); }
+        .log-time { color: #888; margin-right: 6px; }
+        .log-system { color: #f0ad4e; font-style: italic; }
+        .log-A { color: #4A90E2; }
+        .log-B { color: #5CB85C; }
+        #historique-log::-webkit-scrollbar { width: 6px; }
+        #historique-log::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 3px; }
+        #historique-log::-webkit-scrollbar-thumb { background: #8B5A2B; border-radius: 3px; }
+
+        /* ── BOUTONS BAS ──────────────────────────────── */
+        .action-bar { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .btn-action {
+            padding: 12px 25px;
+            font-size: 15px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #btn-reset    { background-color: #5c3a21; color: white; }
+        #btn-nouvelle { background-color: #2e8b57; color: white; }
+        #btn-quitter  { background-color: #9e9e9e; color: white; }
+
+        /* ── BADGE CONNEXION ──────────────────────────── */
+        .badge-connexion {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0,0,0,0.07);
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 12px;
+            color: #8b7355;
+            margin-bottom: 12px;
+        }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #2e8b57; }
+        .dot.attente { background: #e8a838; animation: pulse 1.2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 850px) {
+            .game-layout { flex-direction: column; align-items: center; }
+            .log-container { width: 100%; max-width: 500px; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <h1>🎮 Jeu de Songo — En Ligne</h1>
+    <div id="signature-projet">By Franck Olongo Ondoa (20U2977) — Multijoueur AJAX</div>
+
+    <!-- ── LOBBY ── -->
+    <div id="lobby">
+        <h2>🌍 Rejoindre une partie</h2>
+        <p>Créez une salle et partagez le code à votre adversaire, ou entrez un code existant.</p>
+        <div class="lobby-buttons">
+            <button class="btn-lobby btn-creer" onclick="creerSalle()">➕ Créer une nouvelle salle</button>
+            <div>
+                <div id="join-form">
+                    <input id="input-code" type="text" maxlength="6" placeholder="CODE" />
+                    <button id="btn-confirmer-join" onclick="rejoindreSalle()">Rejoindre</button>
+                </div>
+                <div id="erreur-lobby"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── SALLE D'ATTENTE ── -->
+    <div id="attente" class="hidden">
+        <h2>⏳ En attente de l'adversaire…</h2>
+        <p>Partagez ce code à votre adversaire :</p>
+        <div class="code-salle-display" id="code-display">------</div>
+        <div class="loader"></div>
+        <p style="font-size:13px;color:#aaa;">Votre adversaire doit entrer ce code dans la page d'accueil.</p>
+    </div>
+
+    <!-- ── PLATEAU DE JEU ── -->
+    <div id="jeu">
+        <div class="badge-connexion">
+            <span class="dot" id="dot-connexion"></span>
+            <span id="label-connexion">Connecté</span>
+            &nbsp;|&nbsp; Salle : <strong id="badge-code"></strong>
+            &nbsp;|&nbsp; Vous jouez : <strong id="badge-role"></strong>
+        </div>
+
+        <div class="scoreboard">
+            <div class="player-score card-nord" id="card-B">
+                <span class="player-title">Joueur NORD (B)</span>
+                <span class="score-value" id="score-B">0</span>
+            </div>
+            <div class="status-center">
+                <div id="info-partie">Initialisation…</div>
+                <div id="message-alerte" class="alert-hidden"></div>
+            </div>
+            <div class="player-score card-sud" id="card-A">
+                <span class="player-title">Joueur SUD (A)</span>
+                <span class="score-value" id="score-A">0</span>
+            </div>
+        </div>
+
+        <div class="game-layout">
+            <div class="game-board-area">
+                <div class="songo-board">
+                    <div class="row row-nord" id="row-nord">
+                        <div class="pit B" data-index="7"><div class="pit-label">B1</div><span class="seed-count">5</span></div>
+                        <div class="pit B" data-index="8"><div class="pit-label">B2</div><span class="seed-count">5</span></div>
+                        <div class="pit B" data-index="9"><div class="pit-label">B3</div><span class="seed-count">5</span></div>
+                        <div class="pit B" data-index="10"><div class="pit-label">B4</div><span class="seed-count">5</span></div>
+                        <div class="pit B" data-index="11"><div class="pit-label">B5</div><span class="seed-count">5</span></div>
+                        <div class="pit B" data-index="12"><div class="pit-label">B6</div><span class="seed-count">5</span></div>
+                        <div class="pit B" data-index="13"><div class="pit-label">B7</div><span class="seed-count">5</span></div>
+                    </div>
+                    <div class="row row-sud" id="row-sud">
+                        <div class="pit A" data-index="0"><div class="pit-label">A7</div><span class="seed-count">5</span></div>
+                        <div class="pit A" data-index="1"><div class="pit-label">A6</div><span class="seed-count">5</span></div>
+                        <div class="pit A" data-index="2"><div class="pit-label">A5</div><span class="seed-count">5</span></div>
+                        <div class="pit A" data-index="3"><div class="pit-label">A4</div><span class="seed-count">5</span></div>
+                        <div class="pit A" data-index="4"><div class="pit-label">A3</div><span class="seed-count">5</span></div>
+                        <div class="pit A" data-index="5"><div class="pit-label">A2</div><span class="seed-count">5</span></div>
+                        <div class="pit A" data-index="6"><div class="pit-label">A1</div><span class="seed-count">5</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="log-container">
+                <h3>📜 Historique</h3>
+                <ul id="historique-log"></ul>
+            </div>
+        </div>
+
+        <div class="action-bar">
+            <button class="btn-action" id="btn-nouvelle" onclick="demanderNouvellePartie()">🔄 Nouvelle partie</button>
+            <button class="btn-action" id="btn-quitter"  onclick="quitterPartie()">🚪 Quitter</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// CONFIGURATION — modifiez l'adresse si le
+// serveur tourne sur une autre machine du réseau
+// ─────────────────────────────────────────────
+const API = 'http://localhost:3000/api';
+
+// ── État local ────────────────────────────────
+let monToken  = null;
+let monRole   = null;   // 'A' ou 'B'
+let idSalle   = null;
+let versionLocale = 0;
+let intervalPoll  = null;
+
+// ── Chemin circulaire (doit correspondre au serveur) ──
+const CHEMIN = [6,5,4,3,2,1,0,7,8,9,10,11,12,13];
+
+// ─────────────────────────────────────────────
+// LOBBY
+// ─────────────────────────────────────────────
+async function creerSalle() {
+    const r = await fetch(`${API}/salle/creer`, { method: 'POST' });
+    const data = await r.json();
+    if (data.erreur) { afficherErreurLobby(data.erreur); return; }
+
+    monToken = data.token;
+    monRole  = data.role;
+    idSalle  = data.idSalle;
+    versionLocale = 0;
+
+    document.getElementById('lobby').classList.add('hidden');
+    document.getElementById('attente').classList.remove('hidden');
+    document.getElementById('code-display').textContent = idSalle;
+
+    // Polling léger en attente du second joueur
+    intervalPoll = setInterval(pollerAttente, 1500);
+}
+
+async function rejoindreSalle() {
+    const code = document.getElementById('input-code').value.trim().toUpperCase();
+    if (code.length !== 6) { afficherErreurLobby('Le code doit contenir 6 caractères.'); return; }
+
+    const r = await fetch(`${API}/salle/rejoindre`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idSalle: code })
+    });
+    const data = await r.json();
+    if (data.erreur) { afficherErreurLobby(data.erreur); return; }
+
+    monToken = data.token;
+    monRole  = data.role;
+    idSalle  = data.idSalle;
+    versionLocale = 0;
+
+    document.getElementById('lobby').classList.add('hidden');
+    demarrerJeu();
+}
+
+function afficherErreurLobby(msg) {
+    const el = document.getElementById('erreur-lobby');
+    el.textContent = msg;
+    setTimeout(() => el.textContent = '', 4000);
+}
+
+// ─────────────────────────────────────────────
+// POLLING EN SALLE D'ATTENTE
+// ─────────────────────────────────────────────
+async function pollerAttente() {
+    try {
+        const r = await fetch(`${API}/salle/${idSalle}/etat?version=0`);
+        const data = await r.json();
+        if (data.nbJoueurs >= 2) {
+            clearInterval(intervalPoll);
+            document.getElementById('attente').classList.add('hidden');
+            demarrerJeu(data);
+        }
+    } catch(e) { /* ignorer les erreurs réseau passagères */ }
+}
+
+// ─────────────────────────────────────────────
+// DÉMARRAGE DU JEU
+// ─────────────────────────────────────────────
+function demarrerJeu(etatInitial) {
+    document.getElementById('jeu').style.display = 'block';
+    document.getElementById('badge-code').textContent = idSalle;
+    document.getElementById('badge-role').textContent = monRole === 'A' ? 'SUD (A)' : 'NORD (B)';
+
+    // Surligner la carte du joueur courant
+    document.getElementById(monRole === 'A' ? 'card-A' : 'card-B').classList.add('moi');
+
+    // Attacher les écouteurs de clic sur les cases
+    document.querySelectorAll('.pit').forEach(pit => {
+        pit.addEventListener('click', function() {
+            const index = parseInt(this.getAttribute('data-index'));
+            jouerCoup(index);
+        });
+    });
+
+    if (etatInitial) {
+        appliquerEtat(etatInitial);
+    }
+
+    // Polling principal toutes les 1 seconde
+    intervalPoll = setInterval(pollerEtat, 1000);
+}
+
+// ─────────────────────────────────────────────
+// POLLING PRINCIPAL
+// ─────────────────────────────────────────────
+async function pollerEtat() {
+    try {
+        const r = await fetch(`${API}/salle/${idSalle}/etat?version=${versionLocale}`);
+        const data = await r.json();
+
+        // Indicateur de connexion
+        document.getElementById('dot-connexion').className = 'dot';
+        document.getElementById('label-connexion').textContent = 'Connecté';
+
+        if (data.changed || data.version !== versionLocale) {
+            versionLocale = data.version;
+            appliquerEtat(data);
+        }
+    } catch(e) {
+        document.getElementById('dot-connexion').className = 'dot attente';
+        document.getElementById('label-connexion').textContent = 'Reconnexion…';
+    }
+}
+
+// ─────────────────────────────────────────────
+// APPLIQUER L'ÉTAT REÇU DU SERVEUR
+// ─────────────────────────────────────────────
+function appliquerEtat(etat) {
+    // Tablier
+    const coupsValides = etat.FINPARTIE ? [] : obtenirCoupsValidesLocaux(etat.tablier, etat.JoueurActuel);
+
+    for (let i = 0; i < 14; i++) {
+        const el = document.querySelector(`.pit[data-index="${i}"]`);
+        if (!el) continue;
+        el.querySelector('.seed-count').textContent = etat.tablier[i];
+        el.classList.remove('jouable', 'derniere-case');
+
+        // Surbrillance des cases jouables UNIQUEMENT pour le joueur concerné
+        const estMonTerriroire = (monRole === 'A' && i < 7) || (monRole === 'B' && i >= 7);
+        const estMonTour = etat.JoueurActuel === monRole;
+        if (estMonTerriroire && estMonTour && coupsValides.includes(i) && !etat.FINPARTIE) {
+            el.classList.add('jouable');
+        }
+    }
+
+    // Dernière case jouée
+    if (etat.derniereCaseJouee !== null) {
+        const derEl = document.querySelector(`.pit[data-index="${etat.derniereCaseJouee}"]`);
+        if (derEl) derEl.classList.add('derniere-case');
+    }
+
+    // Scores
+    document.getElementById('score-A').textContent = etat.scores.A;
+    document.getElementById('score-B').textContent = etat.scores.B;
+
+    // Info partie
+    const infoEl = document.getElementById('info-partie');
+    if (etat.FINPARTIE) {
+        infoEl.innerHTML = `<span style="color:#d9534f;font-weight:bold;">${etat.Messagefin}</span>`;
+    } else {
+        const estMonTour = etat.JoueurActuel === monRole;
+        if (estMonTour) {
+            infoEl.innerHTML = `<span style="color:#2e8b57;font-weight:bold;">🟢 À votre tour !</span>`;
+        } else {
+            infoEl.innerHTML = `⏳ Tour de l'adversaire…`;
+        }
+    }
+
+    // Journal
+    const logUl = document.getElementById('historique-log');
+    logUl.innerHTML = '';
+    (etat.log || []).forEach(entry => {
+        const li = document.createElement('li');
+        li.className = `log-item log-${entry.type}`;
+        li.innerHTML = `<span class="log-time">[${entry.time}]</span> ${entry.msg}`;
+        logUl.appendChild(li);
+    });
+    logUl.scrollTop = logUl.scrollHeight;
+}
+
+// ─────────────────────────────────────────────
+// JOUER UN COUP (AJAX POST)
+// ─────────────────────────────────────────────
+async function jouerCoup(index) {
+    const campDeLaCase = index < 7 ? 'A' : 'B';
+    if (campDeLaCase !== monRole) {
+        afficherAlerte('Ce n\'est pas votre territoire !');
+        return;
+    }
+
+    try {
+        const r = await fetch(`${API}/salle/${idSalle}/coup`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: monToken, index })
+        });
+        const data = await r.json();
+        if (data.erreur) {
+            afficherAlerte(data.erreur);
+        }
+        // Le polling récupérera l'état mis à jour automatiquement
+    } catch(e) {
+        afficherAlerte('Erreur réseau. Vérifiez votre connexion.');
+    }
+}
+
+// ─────────────────────────────────────────────
+// NOUVELLE PARTIE
+// ─────────────────────────────────────────────
+async function demanderNouvellePartie() {
+    if (!confirm('Réinitialiser la partie ? Les deux joueurs recommenceront depuis le début.')) return;
+    await fetch(`${API}/salle/${idSalle}/reinit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: monToken })
+    });
+}
+
+// ─────────────────────────────────────────────
+// QUITTER
+// ─────────────────────────────────────────────
+function quitterPartie() {
+    clearInterval(intervalPoll);
+    monToken = monRole = idSalle = null;
+    versionLocale = 0;
+    document.getElementById('jeu').style.display = 'none';
+    document.getElementById('lobby').classList.remove('hidden');
+    document.getElementById('input-code').value = '';
+}
+
+// ─────────────────────────────────────────────
+// ALERTE VISUELLE
+// ─────────────────────────────────────────────
+function afficherAlerte(msg) {
+    const el = document.getElementById('message-alerte');
+    el.textContent = msg;
+    el.className = 'alert-visible';
+    setTimeout(() => el.className = 'alert-hidden', 4000);
+}
+
+// ─────────────────────────────────────────────
+// CALCUL LOCAL DES COUPS VALIDES (pour la surbrillance)
+// Réplique fidèle de la logique serveur
+// ─────────────────────────────────────────────
+function obtenirCoupsValidesLocaux(tablier, joueur) {
+    const debutCamp      = joueur === 'A' ? 0 : 7;
+    const finCamp        = joueur === 'A' ? 6 : 13;
+    const debutAdversaire = joueur === 'A' ? 7 : 0;
+    const finAdversaire   = joueur === 'A' ? 13 : 6;
+
+    let adversaireVide = true;
+    for (let i = debutAdversaire; i <= finAdversaire; i++) {
+        if (tablier[i] > 0) { adversaireVide = false; break; }
+    }
+
+    let simulations = [];
+    for (let i = debutCamp; i <= finCamp; i++) {
+        if (tablier[i] === 0) continue;
+        let graines = tablier[i];
+        let pos = CHEMIN.indexOf(i);
+        let sup13 = graines > 13;
+        let transmises = 0;
+        while (graines > 0) {
+            pos = (pos + 1) % 14;
+            let cible = CHEMIN[pos];
+            if (cible === i) continue;
+            const estAdverse = (joueur === 'A') ? (cible >= 7 && cible <= 13) : (cible >= 0 && cible <= 6);
+            if (sup13 && graines < 13 && !estAdverse) continue;
+            if (estAdverse) transmises++;
+            graines--;
+        }
+        simulations.push({ index: i, transmises });
+    }
+
+    if (!adversaireVide) return simulations.map(s => s.index);
+    let coupsAuMoins7 = simulations.filter(s => s.transmises >= 7);
+    if (coupsAuMoins7.length > 0) return coupsAuMoins7.map(s => s.index);
+    let max = Math.max(...simulations.map(s => s.transmises), 0);
+    if (max > 0) return simulations.filter(s => s.transmises === max).map(s => s.index);
+    return [];
+}
+</script>
+</body>
+</html>
